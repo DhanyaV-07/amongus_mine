@@ -1,0 +1,51 @@
+@import "tailwindcss";
+
+@theme inline {
+  /* Core control-room palette */
+  --color-void: #050814;
+  --color-hull: #0a1024;
+  --color-panel: #0f1730;
+  --color-panel-elevated: #141f3f;
+  --color-border-subtle: #1f2d52;
+  --color-border-glow: #2a4374;
+
+  /* Semantic accents */
+  --color-cyan-accent: #22d3ee;
+  --color-purple-accent: #a855f7;
+  --color-amber-warn: #f59e0b;
+  --color-red-alert: #ef4444;
+  --color-green-verified: #22c55e;
+
+  /* Typography */
+  --color-ink-primary: #e8eefc;
+  --color-ink-secondary: #9fb0d0;
+  --color-ink-muted: #697ba0;
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, monospace;
+}
+
+:root {
+  color-scheme: dark;
+}
+
+body {
+  background-color: var(--color-void);
+  color: var(--color-ink-primary);
+  background-image:
+    radial-gradient(circle at 18% 12%, rgba(34, 211, 238, 0.08), transparent 38%),
+    radial-gradient(circle at 82% 88%, rgba(168, 85, 247, 0.08), transparent 40%);
+  min-height: 100vh;
+}
+
+.panel-card {
+  background-color: rgba(15, 23, 48, 0.88);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: 1rem;
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.03) inset,
+    0 12px 32px rgba(2, 6, 23, 0.45);
+}
+
+.cyan-glow {
+  box-shadow: 0 0 24px rgba(34, 211, 238, 0.14);
+}
