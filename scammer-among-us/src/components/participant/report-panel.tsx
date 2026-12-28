@@ -10,6 +10,7 @@ import {
 import type { ParticipantReportsPayload } from "@/lib/services/report-service";
 import type { ReportReasonCategory } from "@/lib/validations/security-phase5";
 import { cn } from "@/lib/utils/cn";
+import { playSfx } from "@/lib/audio/sfx";
 
 interface ReportPanelProps {
   onReportSubmitted: () => Promise<void>;
@@ -43,6 +44,7 @@ export function ReportPanel({ onReportSubmitted }: ReportPanelProps) {
   const [reason, setReason] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [confirming, setConfirming] = useState(false);
+  const [sirenActive, setSirenActive] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -99,6 +101,9 @@ export function ReportPanel({ onReportSubmitted }: ReportPanelProps) {
           : prev
       );
       setConfirming(false);
+      setSirenActive(true);
+      playSfx("alert");
+      window.setTimeout(() => setSirenActive(false), 1850);
       setSuccess(`Case ${json.report.caseCode} filed and queued for Security review.`);
       await onReportSubmitted();
     } catch {
@@ -132,7 +137,7 @@ export function ReportPanel({ onReportSubmitted }: ReportPanelProps) {
   }
 
   return (
-    <section className="panel-card p-5 sm:p-6 space-y-5">
+    <section className={cn("panel-card p-5 sm:p-6 space-y-5", sirenActive && "animate-siren-flash")}>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 className="flex items-center gap-2 text-base font-semibold text-ink-primary">

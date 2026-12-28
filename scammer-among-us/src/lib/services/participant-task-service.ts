@@ -370,7 +370,7 @@ export async function listParticipantTasks(ctx: AuthContext): Promise<Participan
 
     const [
       { data: taskRows },
-      { data: gameWideEvidence },
+      { data: allGameEvidence },
       { data: taskLinks },
       { data: accessLogs },
       releasedKeysResp,
@@ -384,9 +384,9 @@ export async function listParticipantTasks(ctx: AuthContext): Promise<Participan
         .in("id", taskIds),
       admin
         .from("evidence_records")
-        .select("id")
+        .select("id, access_scope")
         .eq("game_id", player.gameId)
-        .eq("access_scope", "game_wide"),
+        .in("access_scope", ["task_linked", "game_wide"]),
       admin.from("task_evidence").select("task_id, evidence_id").in("task_id", taskIds),
       admin
         .from("evidence_access_logs")
@@ -407,19 +407,14 @@ export async function listParticipantTasks(ctx: AuthContext): Promise<Participan
     ((taskRows ?? []) as SafeTaskRow[]).forEach((t) => taskById.set(t.id, t));
     ((releasedKeysResp.data ?? []) as AnswerKeyRow[]).forEach((k) => keyByTask.set(k.task_id, k));
 
-    const gameWideIds = (gameWideEvidence ?? []).map((ev) => ev.id);
-    const linkedIds = Array.from(new Set((taskLinks ?? []).map((l) => l.evidence_id)));
+    const gameWideIds: string[] = [];
     const accessibleLinkedSet = new Set<string>();
-
-    if (linkedIds.length > 0) {
-      const { data: linkedMeta } = await admin
-        .from("evidence_records")
-        .select("id")
-        .eq("game_id", player.gameId)
-        .in("id", linkedIds)
-        .in("access_scope", ["task_linked", "game_wide"]);
-      (linkedMeta ?? []).forEach((ev) => accessibleLinkedSet.add(ev.id));
-    }
+    (allGameEvidence ?? []).forEach((ev) => {
+      if (ev.access_scope === "game_wide") {
+        gameWideIds.push(ev.id);
+      }
+      accessibleLinkedSet.add(ev.id);
+    });
 
     for (const taskId of taskIds) {
       const set = new Set<string>(gameWideIds);
@@ -710,9 +705,15 @@ export async function submitTaskDecision(
     scoringConfig
   );
 
-  const accessibleSet = new Set(accessibleEvidence.map((ev) => ev.id));
+  const taskLinkedIds = accessibleEvidence
+    .filter((ev) => ev.access_scope === "task_linked")
+    .map((ev) => ev.id);
+  const bonusEligibleSet =
+    taskLinkedIds.length > 0
+      ? new Set(taskLinkedIds)
+      : new Set(accessibleEvidence.map((ev) => ev.id));
   const verifiedBeforeSubmit = (accessLogs ?? []).some((log) =>
-    accessibleSet.has(log.evidence_id)
+    bonusEligibleSet.has(log.evidence_id)
   );
 
   const isResearchEligibleAction = !(key.task_category === "L4" && action === "decline");

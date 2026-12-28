@@ -1,6 +1,7 @@
 import { io } from "next/cache";
 import { Suspense } from "react";
-import { ShieldCheck } from "lucide-react";
+import Link from "next/link";
+import { ShieldCheck, Trophy } from "lucide-react";
 import { requireHostPage } from "@/lib/auth/session";
 import { getHostGameDetail, listHostGames } from "@/lib/services/host-service";
 import { getGameReadiness, getGameSettingsDetail } from "@/lib/services/host-settings-service";
@@ -12,6 +13,7 @@ import {
 } from "@/components/host/host-dashboard-client";
 import { LoadingShell } from "@/components/shared/loading-shell";
 import { LogoutButton } from "@/components/shared/logout-button";
+import { CrewmateAvatar } from "@/components/shared/crewmate-avatar";
 
 async function HostDashboardContent() {
   await io();
@@ -36,11 +38,16 @@ async function HostDashboardContent() {
     <div className="mx-auto min-h-screen max-w-6xl px-4 py-6 sm:px-6 lg:py-8">
       <header className="panel-card mb-6 flex flex-wrap items-center justify-between gap-4 p-4 sm:p-5">
         <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-purple-accent/40 bg-purple-accent/15 text-purple-accent">
-            <ShieldCheck className="h-5 w-5" />
-          </div>
+          <CrewmateAvatar
+            seed="host-bridge-crown"
+            size={48}
+            isLeader
+            suitColorOverride="#a855f7"
+            className="shrink-0"
+          />
           <div>
-            <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-purple-accent">
+            <p className="flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-[0.2em] text-purple-accent">
+              <ShieldCheck className="h-3.5 w-3.5" />
               Host Bridge · Game Master
             </p>
             <h1 className="text-xl font-bold text-ink-primary">
@@ -52,7 +59,18 @@ async function HostDashboardContent() {
           </div>
         </div>
 
-        <LogoutButton />
+        <div className="flex flex-wrap items-center gap-2.5">
+          <Link
+            href="/board"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="btn-arcade inline-flex items-center gap-1.5 rounded-xl border-2 border-border-subtle bg-hull px-3.5 py-2 text-xs font-semibold text-cyan-accent hover:border-cyan-accent/55"
+          >
+            <Trophy className="h-4 w-4 text-amber-warn" />
+            Open Live Board
+          </Link>
+          <LogoutButton />
+        </div>
       </header>
 
       <HostDashboardClient initialGames={games} initialBundle={initialBundle} />

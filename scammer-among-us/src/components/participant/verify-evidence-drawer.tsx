@@ -147,7 +147,7 @@ export function VerifyEvidenceDrawer({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="flex h-full w-full max-w-2xl flex-col border-l border-border-subtle bg-panel shadow-2xl">
+      <div className="animate-slide-in-right flex h-full w-full max-w-2xl flex-col border-l-2 border-cyan-accent/40 bg-panel shadow-2xl">
         {/* Drawer Header */}
         <div className="flex items-start justify-between gap-4 border-b border-border-subtle bg-hull px-5 py-4">
           <div className="min-w-0 space-y-1">

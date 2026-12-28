@@ -4,6 +4,7 @@ import { AppError } from "@/lib/auth/http";
 import { syncPublicBoardCounters } from "@/lib/services/host-service";
 import { expireOverdueInvestigations } from "@/lib/services/security-service";
 import { expireOverdueBribes } from "@/lib/services/scammer-service";
+import { syncDynamicImpostorClues } from "@/lib/services/impostor-clue-service";
 import { DEFAULT_SCORING } from "@/constants/game-defaults";
 import type { GameStatus, ScoringConfiguration } from "@/types/game";
 
@@ -290,6 +291,7 @@ export async function advanceGameRound(
 
   await Promise.all([
     syncPublicBoardCounters(gameId),
+    ...(newStatus !== "ended" ? [syncDynamicImpostorClues(gameId, newRound)] : []),
     admin.from("game_audit_logs").insert({
       game_id: gameId,
       actor_profile_id: hostProfileId,

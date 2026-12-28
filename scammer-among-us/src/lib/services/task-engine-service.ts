@@ -2,6 +2,8 @@ import "server-only";
 import crypto from "crypto";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { AppError } from "@/lib/auth/http";
+import { syncDynamicImpostorClues } from "@/lib/services/impostor-clue-service";
+import { syncPublicBoardCounters } from "@/lib/services/host-service";
 import type { AssignRoundTasksInput } from "@/lib/validations/tasks-phase4";
 import type {
   GameStatus,
@@ -192,16 +194,42 @@ export async function assignTasksForRound(
   const maxPerPlayer = input.tasksPerPlayer ?? candidates.length;
 
   const nowMs = Date.now();
+  const roundDurationMs = Math.max(60, settings.round_duration_seconds ?? 600) * 1000;
+  const freshRoundEndIso = new Date(nowMs + roundDurationMs).toISOString();
   const roundEndIso =
     status === "final_round" && game.final_round_ends_at
       ? game.final_round_ends_at
-      : game.round_ends_at;
+      : game.round_ends_at && Date.parse(game.round_ends_at) > nowMs + Math.min(180_000, roundDurationMs / 2)
+        ? game.round_ends_at
+        : freshRoundEndIso;
   const deadlineAt = pickEarliestDeadline(
     nowMs,
     input.deadlineSeconds,
     roundEndIso,
     game.master_ends_at
   );
+
+  // If the round clock was nearly expired/stale when dispatching, refresh it to match the new deadline
+  if (
+    status === "active" &&
+    targetRound === game.current_round &&
+    (!game.round_ends_at || Date.parse(deadlineAt) > Date.parse(game.round_ends_at))
+  ) {
+    await Promise.all([
+      admin
+        .from("game_sessions")
+        .update({ round_ends_at: deadlineAt })
+        .eq("id", gameId),
+      admin
+        .from("game_rounds")
+        .update({ ends_at: deadlineAt })
+        .eq("game_id", gameId)
+        .eq("round_number", targetRound),
+      syncPublicBoardCounters(gameId),
+    ]);
+  }
+
+  await syncDynamicImpostorClues(gameId, targetRound);
 
   const inserts: {
     task_id: string;

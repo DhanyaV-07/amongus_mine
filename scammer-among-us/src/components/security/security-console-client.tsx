@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   AlertTriangle,
   CheckCircle2,
@@ -20,9 +20,13 @@ import type {
   VerdictResult,
 } from "@/lib/services/security-service";
 import type { GameStatus } from "@/types/game";
+import { SecurityBribesPanel } from "@/components/security/security-bribes-panel";
+import { CrewmateAvatar } from "@/components/shared/crewmate-avatar";
+import { SoundToggle } from "@/components/shared/sound-toggle";
+import { playSfx } from "@/lib/audio/sfx";
 import { cn } from "@/lib/utils/cn";
 
-type SecurityTab = "queue" | "active" | "history";
+type SecurityTab = "queue" | "active" | "bribes" | "history";
 
 interface SecurityConsoleClientProps {
   initialData: SecurityConsolePayload;
@@ -80,6 +84,14 @@ export function SecurityConsoleClient({ initialData }: SecurityConsoleClientProp
 
   const [error, setError] = useState<string | null>(null);
   const [verdictReceipt, setVerdictReceipt] = useState<VerdictResult | null>(null);
+  const prevBribesRef = useRef(initialData.pendingBribesCount);
+
+  useEffect(() => {
+    if (data.pendingBribesCount > prevBribesRef.current) {
+      playSfx("bribe");
+    }
+    prevBribesRef.current = data.pendingBribesCount;
+  }, [data.pendingBribesCount]);
 
   const { game, officer, activeInvestigation, openQueue, claimedQueue, history } = data;
   const isLive = game.status === "active" || game.status === "final_round";
@@ -118,7 +130,7 @@ export function SecurityConsoleClient({ initialData }: SecurityConsoleClientProp
       if (document.visibilityState === "visible" && !deciding && !claimingId) {
         void syncQueue(true);
       }
-    }, 10000);
+    }, 12000);
     return () => window.clearInterval(interval);
   }, [isEnded, deciding, claimingId, syncQueue]);
 
@@ -214,6 +226,7 @@ export function SecurityConsoleClient({ initialData }: SecurityConsoleClientProp
       <section className="panel-card p-4 sm:p-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2.5">
+            <CrewmateAvatar seed={officer.anonymousPlayerId} size={36} className="shrink-0" />
             <span className="font-mono text-sm font-bold text-ink-primary">{game.name}</span>
             <span
               className={cn(
@@ -234,11 +247,15 @@ export function SecurityConsoleClient({ initialData }: SecurityConsoleClientProp
               <Clock className="h-3.5 w-3.5 text-cyan-accent" />
               Game: <strong className="text-cyan-accent">{formatClock(masterSeconds)}</strong>
             </span>
+            <SoundToggle />
             <button
               type="button"
-              onClick={() => void syncQueue(false)}
+              onClick={() => {
+                playSfx("click");
+                void syncQueue(false);
+              }}
               disabled={syncing}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-border-subtle bg-hull px-3 py-1.5 text-xs font-medium text-ink-secondary hover:border-cyan-accent/40 hover:text-cyan-accent disabled:opacity-60"
+              className="btn-arcade inline-flex items-center gap-1.5 rounded-xl border-2 border-border-subtle bg-hull px-3 py-1.5 text-xs font-semibold text-ink-secondary hover:border-cyan-accent/50 hover:text-cyan-accent disabled:opacity-60"
             >
               <RefreshCw className={cn("h-3.5 w-3.5", syncing && "animate-spin")} />
               Sync Queue
@@ -379,6 +396,25 @@ export function SecurityConsoleClient({ initialData }: SecurityConsoleClientProp
         >
           <Clock className="h-3.5 w-3.5" />
           Active Investigation {activeInvestigation ? `(${activeInvestigation.caseCode})` : ""}
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setActiveTab("bribes")}
+          className={cn(
+            "inline-flex shrink-0 items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-semibold",
+            activeTab === "bribes"
+              ? "border-amber-warn/45 bg-amber-warn/15 text-amber-warn"
+              : "border-transparent text-ink-secondary hover:bg-hull hover:text-ink-primary"
+          )}
+        >
+          <Coins className="h-3.5 w-3.5" />
+          Bribe Offers
+          {data.pendingBribesCount > 0 && (
+            <span className="animate-wiggle rounded-full bg-amber-warn px-1.5 py-0.5 font-mono text-[10px] font-bold text-void shadow-[0_2px_0_#020617]">
+              {data.pendingBribesCount}
+            </span>
+          )}
         </button>
 
         <button
@@ -788,6 +824,15 @@ export function SecurityConsoleClient({ initialData }: SecurityConsoleClientProp
             </div>
           )}
         </>
+      )}
+
+      {/* Bribe Offers Tab */}
+      {activeTab === "bribes" && (
+        <SecurityBribesPanel
+          onResponded={async () => {
+            await syncQueue(true);
+          }}
+        />
       )}
 
       {/* Case History Tab */}

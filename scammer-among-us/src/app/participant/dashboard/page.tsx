@@ -1,7 +1,7 @@
 import { io } from "next/cache";
 import { Suspense } from "react";
 import Link from "next/link";
-import { ShieldCheck, Terminal } from "lucide-react";
+import { ShieldCheck, Terminal, Trophy } from "lucide-react";
 import { requireParticipantPage } from "@/lib/auth/session";
 import { listParticipantTasks } from "@/lib/services/participant-task-service";
 import { getParticipantDashboardExtras } from "@/lib/services/participant-dashboard-service";
@@ -39,6 +39,15 @@ async function ParticipantDashboardContent() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
+          <Link
+            href="/board"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="btn-arcade inline-flex items-center gap-1.5 rounded-xl border-2 border-border-subtle bg-hull px-3.5 py-2 text-xs font-semibold text-cyan-accent hover:border-cyan-accent/55"
+          >
+            <Trophy className="h-4 w-4 text-amber-warn" />
+            Live Board
+          </Link>
           {initialExtras.role === "security_manager" && (
             <Link
               href="/security/dashboard"

@@ -116,6 +116,7 @@ export interface SecurityConsolePayload {
   claimedQueue: QueueReportItem[];
   history: QueueReportItem[];
   expiredNowCount: number;
+  pendingBribesCount: number;
 }
 
 export interface VerdictResult {
@@ -496,6 +497,7 @@ export async function getSecurityConsolePayload(
     { investigationDurationSeconds },
     { data: reportRows, error: reportError },
     { data: invRows },
+    { count: pendingBribesCount },
   ] = await Promise.all([
     admin
       .from("game_sessions")
@@ -528,6 +530,12 @@ export async function getSecurityConsolePayload(
       .from("investigations")
       .select("id, report_id, manager_id, status, decision, deadline_at, remaining_seconds_at_pause")
       .eq("game_id", officer.gameId),
+    admin
+      .from("bribe_offers")
+      .select("id", { count: "exact", head: true })
+      .eq("game_id", officer.gameId)
+      .eq("manager_id", officer.playerId)
+      .eq("status", "pending"),
   ]);
 
   if (gameError || !gameRow || officerError || !officerRow) {
@@ -638,6 +646,7 @@ export async function getSecurityConsolePayload(
       .filter((q) => q.status === "closed" || q.status === "expired")
       .sort((a, b) => b.submittedAt.localeCompare(a.submittedAt)),
     expiredNowCount,
+    pendingBribesCount: pendingBribesCount ?? 0,
   };
 }
 

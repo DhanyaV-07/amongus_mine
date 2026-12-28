@@ -56,6 +56,7 @@ export function RosterManager({ initialGames, initialDetail }: RosterManagerProp
   );
 
   const [bulkInput, setBulkInput] = useState("");
+  const [useRollAsPasscode, setUseRollAsPasscode] = useState(true);
   const [importResults, setImportResults] = useState<ImportResultItem[] | null>(null);
 
   const [busyAction, setBusyAction] = useState<string | null>(null);
@@ -140,11 +141,18 @@ export function RosterManager({ initialGames, initialDetail }: RosterManagerProp
         }
         return parts.length >= 2;
       })
-      .map((parts) => ({
-        participantIdentifier: parts[0],
-        displayName: parts[1],
-        passcode: parts[2] && parts[2].length > 0 ? parts[2] : undefined,
-      }));
+      .map((parts) => {
+        const explicitPasscode = parts[2] && parts[2].length > 0 ? parts[2] : undefined;
+        const autoPasscode =
+          !explicitPasscode && useRollAsPasscode && parts[0].length >= 6
+            ? parts[0].toUpperCase()
+            : undefined;
+        return {
+          participantIdentifier: parts[0],
+          displayName: parts[1],
+          passcode: explicitPasscode ?? autoPasscode,
+        };
+      });
 
     if (participants.length === 0) {
       setError("Enter one participant per line: ROLL_NUMBER, Display Name (optional ,Passcode).");
@@ -453,16 +461,29 @@ export function RosterManager({ initialGames, initialDetail }: RosterManagerProp
                 Preload Participant Roster
               </h2>
               <p className="mb-4 text-xs text-ink-muted">
-                One participant per line: <span className="font-mono text-ink-secondary">ROLL_NO, Display Name</span> (optional 3rd column: custom passcode, min 6 chars). Leave 3rd column blank to auto-generate strong passcodes.
+                One participant per line: <span className="font-mono text-ink-secondary">ROLL_NO, Display Name</span> (optional 3rd column: custom passcode, min 6 chars).
               </p>
 
               <form onSubmit={handleImport} className="space-y-3">
+                <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-border-subtle bg-hull/60 px-3 py-2 text-xs text-ink-secondary">
+                  <input
+                    type="checkbox"
+                    checked={useRollAsPasscode}
+                    onChange={(e) => setUseRollAsPasscode(e.target.checked)}
+                    disabled={!isLobby || busyAction === "import"}
+                    className="h-3.5 w-3.5 accent-cyan-400"
+                  />
+                  <span>
+                    Use <span className="font-mono text-cyan-accent">ROLL_NO</span> itself as the
+                    passcode when column 3 is blank (for roll numbers ≥ 6 chars; uppercase letters).
+                  </span>
+                </label>
                 <textarea
                   rows={5}
                   value={bulkInput}
                   onChange={(e) => setBulkInput(e.target.value)}
                   disabled={!isLobby || busyAction === "import"}
-                  placeholder={"25011102001, Alice\n25011102002, Bob\n25011102003, Carol, CustomPass1"}
+                  placeholder={"12345678, Alice\n12345679, Bob\n12345680, Carol, CustomPass1"}
                   className="w-full rounded-xl border border-border-subtle bg-hull px-4 py-3 font-mono text-xs leading-relaxed text-ink-primary placeholder:text-ink-muted focus:border-cyan-accent focus:outline-none disabled:opacity-60"
                 />
                 <div className="flex flex-wrap items-center gap-3">

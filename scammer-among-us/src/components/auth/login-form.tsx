@@ -103,7 +103,7 @@ export function LoginForm({ nextPath, initialNotice = null }: LoginFormProps) {
           )}
         >
           <UserRound className="h-4 w-4" />
-          Crew Terminal
+          Crew
         </button>
         <button
           type="button"
@@ -116,7 +116,7 @@ export function LoginForm({ nextPath, initialNotice = null }: LoginFormProps) {
           )}
         >
           <ShieldCheck className="h-4 w-4" />
-          Host Bridge
+          Host
         </button>
       </div>
 
@@ -133,7 +133,7 @@ export function LoginForm({ nextPath, initialNotice = null }: LoginFormProps) {
             type={mode === "participant" ? "text" : "email"}
             autoComplete={mode === "participant" ? "username" : "email"}
             placeholder={
-              mode === "participant" ? "e.g., 25011102059" : "host@event.domain"
+              mode === "participant" ? "Enter your 8-digit roll number" : "host@event.domain"
             }
             value={identifier}
             onChange={(e) => setIdentifier(e.target.value)}
@@ -156,7 +156,7 @@ export function LoginForm({ nextPath, initialNotice = null }: LoginFormProps) {
               type={showSecret ? "text" : "password"}
               autoComplete="current-password"
               placeholder={
-                mode === "participant" ? "Enter assigned passcode" : "Enter Host password"
+                mode === "participant" ? "Roll number or assigned passcode" : "Enter Host password"
               }
               value={secret}
               onChange={(e) => setSecret(e.target.value)}
@@ -208,14 +208,9 @@ export function LoginForm({ nextPath, initialNotice = null }: LoginFormProps) {
           )}
         >
           {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
-          {mode === "participant" ? "Enter Control Room" : "Sign In as Host"}
+          {mode === "participant" ? "Enter as Crew" : "Enter as Host"}
         </button>
       </form>
-
-      <p className="mt-5 text-center text-xs leading-relaxed text-ink-muted">
-        Preloaded roster access only. Accounts and roles are assigned securely by
-        the Game Master — no self-registration or role selection.
-      </p>
     </div>
   );
 }

@@ -130,12 +130,11 @@ export async function syncPublicBoardCounters(gameId: string): Promise<void> {
 
   const { data: txs } = await admin
     .from("balance_transactions")
-    .select("amount, transaction_type")
-    .eq("game_id", gameId);
+    .select("amount")
+    .eq("game_id", gameId)
+    .neq("transaction_type", "starting_balance");
 
-  const aggregateCreditVolume = (txs ?? [])
-    .filter((tx) => tx.transaction_type !== "starting_balance")
-    .reduce((sum, tx) => sum + Math.abs(tx.amount), 0);
+  const aggregateCreditVolume = (txs ?? []).reduce((sum, tx) => sum + Math.abs(tx.amount), 0);
 
   await admin.from("public_board_state").upsert(
     {
