@@ -156,7 +156,7 @@ export function LoginForm({ nextPath, initialNotice = null }: LoginFormProps) {
               type={showSecret ? "text" : "password"}
               autoComplete="current-password"
               placeholder={
-                mode === "participant" ? "Enter assigned passcode" : "Enter Host password"
+                mode === "participant" ? "Roll number or assigned passcode" : "Enter Host password"
               }
               value={secret}
               onChange={(e) => setSecret(e.target.value)}

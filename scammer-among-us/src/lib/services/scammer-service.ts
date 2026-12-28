@@ -2,7 +2,7 @@ import "server-only";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { AppError } from "@/lib/auth/http";
 import { syncPublicBoardCounters } from "@/lib/services/host-service";
-import { DEFAULT_SCORING } from "@/constants/game-defaults";
+import { DEFAULT_BRIBE_TIERS, DEFAULT_SCORING } from "@/constants/game-defaults";
 import type { AuthContext } from "@/lib/auth/session";
 import type {
   BribeStatus,
@@ -261,7 +261,7 @@ export async function getScammerOpsPayload(ctx: AuthContext): Promise<ScammerOps
     playerStatus: scammer.status,
     currentBalance: balanceRow?.current_balance ?? 0,
     allowBribeDebt: Boolean(settingsRow?.allow_bribe_debt),
-    bribeTiers: (settingsRow?.bribe_tiers ?? { low: 150, medium: 300, high: 500 }) as BribeTierConfiguration,
+    bribeTiers: (settingsRow?.bribe_tiers ?? DEFAULT_BRIBE_TIERS) as BribeTierConfiguration,
     maxMissionCreditsPerRound: settingsRow?.max_mission_credits_per_round ?? 250,
     earnedMissionCreditsThisRound,
     missions,
@@ -432,8 +432,8 @@ export async function createBribeOffer(
     throw new AppError("Selected recipient is not an active Security Officer.", 400);
   }
 
-  const tiers = (settingsRow?.bribe_tiers ?? { low: 150, medium: 300, high: 500 }) as BribeTierConfiguration;
-  const amount = Math.max(1, Math.trunc(tiers[input.tier] ?? 150));
+  const tiers = (settingsRow?.bribe_tiers ?? DEFAULT_BRIBE_TIERS) as BribeTierConfiguration;
+  const amount = Math.max(1, Math.trunc(tiers[input.tier] ?? DEFAULT_BRIBE_TIERS.low));
   const currentBalance = balanceRow?.current_balance ?? 0;
 
   if (!settingsRow?.allow_bribe_debt && currentBalance < amount) {
@@ -444,7 +444,7 @@ export async function createBribeOffer(
   }
 
   const now = new Date();
-  const expiresAt = new Date(now.getTime() + 90 * 1000).toISOString();
+  const expiresAt = new Date(now.getTime() + 300 * 1000).toISOString();
 
   const { data: created, error } = await admin
     .from("bribe_offers")

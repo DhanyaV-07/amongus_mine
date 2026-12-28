@@ -57,13 +57,19 @@ export async function getPublicBoardPayload(requestedGameId?: string): Promise<P
     (requestedGameId ? sortedSessions.find((s) => s.id === requestedGameId) : null) ??
     sortedSessions[0];
 
-  let { data: boardRow } = await admin
-    .from("public_board_state")
-    .select(
-      "game_id, game_name, status, current_round, round_ends_at, final_round_ends_at, remaining_game_seconds, remaining_round_seconds, active_participant_count, active_scammer_count, neutralised_count, aggregate_credit_volume, updated_at"
-    )
-    .eq("game_id", selected.id)
-    .maybeSingle();
+  let [{ data: boardRow }, { data: players }] = await Promise.all([
+    admin
+      .from("public_board_state")
+      .select(
+        "game_id, game_name, status, current_round, round_ends_at, final_round_ends_at, remaining_game_seconds, remaining_round_seconds, active_participant_count, active_scammer_count, neutralised_count, aggregate_credit_volume, updated_at"
+      )
+      .eq("game_id", selected.id)
+      .maybeSingle(),
+    admin
+      .from("game_players")
+      .select("id, profile_id")
+      .eq("game_id", selected.id),
+  ]);
 
   if (!boardRow) {
     await syncPublicBoardCounters(selected.id);
@@ -76,11 +82,6 @@ export async function getPublicBoardPayload(requestedGameId?: string): Promise<P
       .maybeSingle();
     boardRow = refetched.data;
   }
-
-  const { data: players } = await admin
-    .from("game_players")
-    .select("id, profile_id")
-    .eq("game_id", selected.id);
 
   const playerRows = players ?? [];
   const playerIds = playerRows.map((p) => p.id);

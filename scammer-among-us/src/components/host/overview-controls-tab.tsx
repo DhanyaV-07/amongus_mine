@@ -35,7 +35,7 @@ interface OverviewControlsTabProps {
   onEndEarly: (reason: string) => Promise<void>;
   onDispatchTasks: (input: { roundNumber?: number; tasksPerPlayer?: number }) => Promise<void>;
   onSweep: () => Promise<void>;
-  onAdvanceRound: (opts?: { enterFinalRound?: boolean; finalizeGame?: boolean }) => Promise<void>;
+  onAdvanceRound: (opts?: { enterFinalRound?: boolean; finalizeGame?: boolean }) => Promise<boolean>;
   onRefresh: () => Promise<void>;
   onNavigateTab: (tab: "players" | "settings" | "evidence" | "tasks" | "logs" | "debrief") => void;
 }
@@ -292,6 +292,23 @@ export function OverviewControlsTab({
               >
                 <FastForward className="h-3.5 w-3.5" />
                 Advance Round
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const nextRound = (settings.currentRound || 1) + 1;
+                  void (async () => {
+                    const advanced = await onAdvanceRound();
+                    if (advanced) {
+                      await onDispatchTasks({ roundNumber: nextRound });
+                    }
+                  })();
+                }}
+                disabled={busyAction !== null}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-purple-accent px-3.5 py-2.5 text-xs font-semibold text-ink-primary hover:bg-purple-accent/90 disabled:opacity-50"
+              >
+                <Send className="h-3.5 w-3.5" />
+                Advance &amp; Dispatch R{(settings.currentRound || 1) + 1}
               </button>
               {settings.status === "active" && (
                 <button

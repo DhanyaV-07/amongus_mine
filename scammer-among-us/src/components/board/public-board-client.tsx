@@ -82,7 +82,7 @@ export function PublicBoardClient({ initialData }: { initialData: PublicBoardPay
       if (document.visibilityState === "visible") {
         void refreshBoard(board.game_id, true);
       }
-    }, 8000);
+    }, 15000);
     return () => window.clearInterval(interval);
   }, [board, isEnded, refreshBoard]);
 

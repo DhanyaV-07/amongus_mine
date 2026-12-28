@@ -163,6 +163,43 @@ export function HostDashboardClient({
     }
   }
 
+  async function refreshOperationalState(gameId: string) {
+    const [detailRes, settingsRes, logsRes] = await Promise.all([
+      fetch(`/api/host/games/${gameId}/players`),
+      fetch(`/api/host/games/${gameId}/settings`),
+      fetch(`/api/host/games/${gameId}/audit-logs?limit=100`),
+    ]);
+
+    const [detailData, settingsData, logsData] = (await Promise.all([
+      detailRes.json(),
+      settingsRes.json(),
+      logsRes.json(),
+    ])) as [
+      HostGameDetail & { error?: string },
+      { settings?: GameSettingsDetail; readiness?: GameReadinessReport; error?: string },
+      { logs?: AuditLogEntry[]; error?: string },
+    ];
+
+    if (!detailRes.ok || !settingsRes.ok || !logsRes.ok) {
+      await loadGameBundle(gameId);
+      return;
+    }
+
+    setBundle((prev) => {
+      if (!prev || prev.detail.game.id !== gameId) return prev;
+      return {
+        ...prev,
+        detail: detailData,
+        settings: settingsData.settings ?? prev.settings,
+        readiness: settingsData.readiness ?? prev.readiness,
+        logs: logsData.logs ?? prev.logs,
+      };
+    });
+    setGames((prev) =>
+      prev.map((g) => (g.id === detailData.game.id ? detailData.game : g))
+    );
+  }
+
   async function handleCreateGame(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     clearAlerts();
@@ -214,7 +251,7 @@ export function HostDashboardClient({
         setError(data.error ?? `Failed to ${action} game.`);
         return;
       }
-      await loadGameBundle(bundle.detail.game.id);
+      await refreshOperationalState(bundle.detail.game.id);
       setSuccess(successMsg ?? `Game ${action} action completed.`);
     } catch {
       setError(`Network error during ${action} action.`);
@@ -238,7 +275,7 @@ export function HostDashboardClient({
         setError(data.error ?? "Failed to dispatch round tasks.");
         return;
       }
-      await loadGameBundle(bundle.detail.game.id);
+      await refreshOperationalState(bundle.detail.game.id);
       setSuccess(
         `Round ${data.roundNumber} dispatched: +${data.createdAssignmentsCount} new assignment(s) across ${data.activePlayersCount} player(s) (${data.alreadyAssignedCount} already assigned).`
       );
@@ -265,7 +302,7 @@ export function HostDashboardClient({
         setError(data.error ?? "Sweep failed.");
         return;
       }
-      await loadGameBundle(bundle.detail.game.id);
+      await refreshOperationalState(bundle.detail.game.id);
       setSuccess(
         `Sweep complete: ${data.sweep.ignoredAssignmentsCount} task(s) ignored, ${data.sweep.expiredInvestigationsCount} investigation(s) expired.`
       );
@@ -274,8 +311,11 @@ export function HostDashboardClient({
     }
   }
 
-  async function handleAdvanceRound(opts?: { enterFinalRound?: boolean; finalizeGame?: boolean }) {
-    if (!bundle) return;
+  async function handleAdvanceRound(opts?: {
+    enterFinalRound?: boolean;
+    finalizeGame?: boolean;
+  }): Promise<boolean> {
+    if (!bundle) return false;
     clearAlerts();
     setBusyAction("advance");
     try {
@@ -290,13 +330,17 @@ export function HostDashboardClient({
       };
       if (!response.ok || !data.result) {
         setError(data.error ?? "Could not advance round.");
-        return;
+        return false;
       }
-      await loadGameBundle(bundle.detail.game.id);
+      await refreshOperationalState(bundle.detail.game.id);
       setSuccess(
         `Transitioned to ${data.result.newStatus.replaceAll("_", " ")} (Round ${data.result.newRound}); survival bonus awarded to ${data.result.survivalBonusAwardedPlayers} active operative(s).`
       );
       if (data.result.newStatus === "ended") setActiveTab("debrief");
+      return true;
+    } catch {
+      setError("Network error while advancing round.");
+      return false;
     } finally {
       setBusyAction(null);
     }

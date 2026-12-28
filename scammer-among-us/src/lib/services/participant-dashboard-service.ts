@@ -32,17 +32,17 @@ const ROLE_META: Record<PlayerRole, { label: string; briefing: string }> = {
   crew_member: {
     label: "Crew Member",
     briefing:
-      "Verify claims against official records before acting, protect your credits, reach your personal target, and save your single report token for credible threats.",
+      "Open each Mission and click Verify before deciding — it does not give the answer, it shows records to check (and earns +25 bonus credits when correct). Watch for Forensic Sweep clues (CLUE-R1, CLUE-R2, CLUE-R3) inside Verify to track the Impostor's anonymous ID (PLY-XXX). Reach your target balance and save your 1 Report token for a concrete suspect.",
   },
   scammer: {
     label: "Impostor",
     briefing:
-      "Blend in with the Crew, reach your higher personal credit target, and avoid getting reported. Identities of any other operatives stay hidden from this terminal.",
+      "Blend in with the Crew, reach your higher credit target, and avoid getting reported. Open the Covert Ops & Bribes tab to claim private missions (capped per round) and send fixed-tier bribe offers (100 / 200 / 300 credits) to Security Officers. Watch out — Forensic Sweep clues may narrow down your public ID as rounds advance.",
   },
   security_manager: {
     label: "Security Officer",
     briefing:
-      "Handle your own missions carefully to reach your personal target, and use the Security Console to review incoming reports fairly against logged evidence.",
+      "Complete your own missions normally to reach your target, and open the Security Console to claim incoming player reports one at a time (2-minute timer). Always inspect case evidence and Forensic Sweep clues before issuing a verdict. Check the Bribe Offers tab for private offers — accepting gives credits now but triggers a 2× integrity penalty.",
   },
 };
 

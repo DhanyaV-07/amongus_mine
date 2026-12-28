@@ -20,9 +20,10 @@ import type {
   VerdictResult,
 } from "@/lib/services/security-service";
 import type { GameStatus } from "@/types/game";
+import { SecurityBribesPanel } from "@/components/security/security-bribes-panel";
 import { cn } from "@/lib/utils/cn";
 
-type SecurityTab = "queue" | "active" | "history";
+type SecurityTab = "queue" | "active" | "bribes" | "history";
 
 interface SecurityConsoleClientProps {
   initialData: SecurityConsolePayload;
@@ -118,7 +119,7 @@ export function SecurityConsoleClient({ initialData }: SecurityConsoleClientProp
       if (document.visibilityState === "visible" && !deciding && !claimingId) {
         void syncQueue(true);
       }
-    }, 10000);
+    }, 12000);
     return () => window.clearInterval(interval);
   }, [isEnded, deciding, claimingId, syncQueue]);
 
@@ -379,6 +380,25 @@ export function SecurityConsoleClient({ initialData }: SecurityConsoleClientProp
         >
           <Clock className="h-3.5 w-3.5" />
           Active Investigation {activeInvestigation ? `(${activeInvestigation.caseCode})` : ""}
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setActiveTab("bribes")}
+          className={cn(
+            "inline-flex shrink-0 items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-semibold",
+            activeTab === "bribes"
+              ? "border-amber-warn/45 bg-amber-warn/15 text-amber-warn"
+              : "border-transparent text-ink-secondary hover:bg-hull hover:text-ink-primary"
+          )}
+        >
+          <Coins className="h-3.5 w-3.5" />
+          Bribe Offers
+          {data.pendingBribesCount > 0 && (
+            <span className="rounded-full bg-amber-warn px-1.5 py-0.5 font-mono text-[10px] font-bold text-void">
+              {data.pendingBribesCount}
+            </span>
+          )}
         </button>
 
         <button
@@ -788,6 +808,15 @@ export function SecurityConsoleClient({ initialData }: SecurityConsoleClientProp
             </div>
           )}
         </>
+      )}
+
+      {/* Bribe Offers Tab */}
+      {activeTab === "bribes" && (
+        <SecurityBribesPanel
+          onResponded={async () => {
+            await syncQueue(true);
+          }}
+        />
       )}
 
       {/* Case History Tab */}

@@ -37,6 +37,7 @@ export function PlayersRolesTab({
   onSuccess,
 }: PlayersRolesTabProps) {
   const [bulkInput, setBulkInput] = useState("");
+  const [useRollAsPasscode, setUseRollAsPasscode] = useState(true);
   const [importResults, setImportResults] = useState<ImportResultItem[] | null>(null);
   const [scammerCount, setScammerCount] = useState(String(detail.game.initialScammerCount));
   const [securityCount, setSecurityCount] = useState(String(detail.game.securityManagerCount));
@@ -68,11 +69,18 @@ export function PlayersRolesTab({
         }
         return parts.length >= 2;
       })
-      .map((parts) => ({
-        participantIdentifier: parts[0],
-        displayName: parts[1],
-        passcode: parts[2] && parts[2].length > 0 ? parts[2] : undefined,
-      }));
+      .map((parts) => {
+        const explicitPasscode = parts[2] && parts[2].length > 0 ? parts[2] : undefined;
+        const autoPasscode =
+          !explicitPasscode && useRollAsPasscode && parts[0].length >= 6
+            ? parts[0].toUpperCase()
+            : undefined;
+        return {
+          participantIdentifier: parts[0],
+          displayName: parts[1],
+          passcode: explicitPasscode ?? autoPasscode,
+        };
+      });
 
     if (participants.length === 0) {
       onError("Enter one participant per line: ROLL_NUMBER, Display Name (optional ,Passcode).");
@@ -200,10 +208,23 @@ export function PlayersRolesTab({
           <p className="mb-4 text-xs text-ink-muted">
             One participant per line:{" "}
             <span className="font-mono text-ink-secondary">ROLL_NO, Display Name</span> (optional 3rd
-            column: custom passcode, min 6 chars). Leave blank to auto-generate strong passcodes.
+            column: custom passcode, min 6 chars).
           </p>
 
           <form onSubmit={handleImport} className="space-y-3">
+            <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-border-subtle bg-hull/60 px-3 py-2 text-xs text-ink-secondary">
+              <input
+                type="checkbox"
+                checked={useRollAsPasscode}
+                onChange={(e) => setUseRollAsPasscode(e.target.checked)}
+                disabled={!isLobby || busyAction === "import"}
+                className="h-3.5 w-3.5 accent-cyan-400"
+              />
+              <span>
+                Use <span className="font-mono text-cyan-accent">ROLL_NO</span> itself as the
+                passcode when column 3 is blank (for roll numbers ≥ 6 chars; uppercase letters).
+              </span>
+            </label>
             <textarea
               rows={5}
               value={bulkInput}

@@ -2,6 +2,7 @@ import "server-only";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { AppError } from "@/lib/auth/http";
 import { syncPublicBoardCounters } from "@/lib/services/host-service";
+import { syncDynamicImpostorClues } from "@/lib/services/impostor-clue-service";
 import { getGameReadiness, getGameSettingsDetail } from "@/lib/services/host-settings-service";
 import type { EndGameEarlyInput } from "@/lib/validations/host-phase3";
 import type { GameStatus } from "@/types/game";
@@ -189,6 +190,7 @@ export async function startGameSession(
 
   await Promise.all([
     syncPublicBoardCounters(gameId),
+    syncDynamicImpostorClues(gameId, 1),
     notifyAllGamePlayers(
       gameId,
       "new_round",

@@ -15,6 +15,7 @@ import {
   RefreshCw,
   Shield,
   ShieldAlert,
+  Skull,
   Target,
   X,
 } from "lucide-react";
@@ -27,9 +28,10 @@ import type { ParticipantDashboardExtras } from "@/lib/services/participant-dash
 import type { GameStatus, PlayerStatus, TaskAction } from "@/types/game";
 import { VerifyEvidenceDrawer } from "@/components/participant/verify-evidence-drawer";
 import { ReportPanel } from "@/components/participant/report-panel";
+import { ScammerOpsPanel } from "@/components/participant/scammer-ops-panel";
 import { cn } from "@/lib/utils/cn";
 
-type TerminalTab = "missions" | "report" | "ledger" | "briefing";
+type TerminalTab = "missions" | "covert" | "report" | "ledger" | "briefing";
 type MissionFilter = "open" | "completed" | "all";
 
 interface ParticipantTerminalClientProps {
@@ -67,6 +69,10 @@ const TX_TYPE_LABELS: Record<string, string> = {
   research_bonus: "Verify Research Bonus",
   report_outcome: "Report Outcome",
   investigation_outcome: "Investigation Outcome",
+  mission_reward: "Covert Mission Reward",
+  bribe_transfer: "Private Offer Transfer",
+  integrity_penalty: "Integrity Penalty",
+  survival_bonus: "Round Survival Bonus",
 };
 
 function formatClock(totalSeconds: number | null): string {
@@ -166,7 +172,7 @@ export function ParticipantTerminalClient({
       if (document.visibilityState === "visible" && submittingId === null) {
         void syncAll(true);
       }
-    }, 15000);
+    }, 25000);
     return () => window.clearInterval(interval);
   }, [isEnded, submittingId, syncAll]);
 
@@ -492,6 +498,22 @@ export function ParticipantTerminalClient({
           <FileSearch className="h-3.5 w-3.5" />
           Missions ({openTasks.length} Open)
         </button>
+
+        {extras.role === "scammer" && (
+          <button
+            type="button"
+            onClick={() => setActiveTab("covert")}
+            className={cn(
+              "inline-flex shrink-0 items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-semibold transition-colors",
+              activeTab === "covert"
+                ? "border-red-alert/45 bg-red-alert/15 text-red-alert"
+                : "border-transparent text-ink-secondary hover:bg-hull hover:text-ink-primary"
+            )}
+          >
+            <Skull className="h-3.5 w-3.5" />
+            Covert Ops &amp; Bribes
+          </button>
+        )}
 
         <button
           type="button"
@@ -835,6 +857,14 @@ export function ParticipantTerminalClient({
             )}
           </section>
         </div>
+      )}
+
+      {activeTab === "covert" && extras.role === "scammer" && (
+        <ScammerOpsPanel
+          onBalanceChanged={async () => {
+            await syncAll(true);
+          }}
+        />
       )}
 
       {verifyTask && (
