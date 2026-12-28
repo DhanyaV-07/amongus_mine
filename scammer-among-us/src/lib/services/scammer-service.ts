@@ -571,6 +571,56 @@ export async function getSecurityBribesPayload(
   };
 }
 
+export async function applyEndGameBribeIntegrityPenalties(
+  gameId: string
+): Promise<number> {
+  const admin = createSupabaseAdminClient();
+  const [{ data: settingsRow }, { data: acceptedBribes }] = await Promise.all([
+    admin
+      .from("game_settings")
+      .select("scoring_configuration")
+      .eq("game_id", gameId)
+      .maybeSingle(),
+    admin
+      .from("bribe_offers")
+      .select("id, manager_id, amount, tier")
+      .eq("game_id", gameId)
+      .eq("status", "accepted"),
+  ]);
+
+  const rows = acceptedBribes ?? [];
+  if (rows.length === 0) return 0;
+
+  const scoring: ScoringConfiguration = {
+    ...DEFAULT_SCORING,
+    ...((settingsRow?.scoring_configuration ?? {}) as Partial<ScoringConfiguration>),
+  };
+  const mult = Math.abs(scoring.bribe_integrity_multiplier ?? 2);
+  if (mult <= 0) return 0;
+
+  const penaltyTxs = rows.map((b) => ({
+    game_id: gameId,
+    player_id: b.manager_id,
+    amount: -Math.round(b.amount * mult),
+    transaction_type: "integrity_penalty" as const,
+    reason: `End-game integrity penalty for accepted ${b.tier} bribe`,
+    idempotency_key: `bribe_penalty:${gameId}:${b.id}`,
+  }));
+
+  const { data: inserted, error: txErr } = await admin
+    .from("balance_transactions")
+    .upsert(penaltyTxs, { onConflict: "idempotency_key", ignoreDuplicates: true })
+    .select("id");
+
+  if (txErr && txErr.code !== "23505") {
+    console.error("[End-Game Bribe Penalty Error]", txErr);
+    return 0;
+  }
+  return (inserted ?? []).length;
+}
+
+const ETHICAL_BRIBE_REJECT_BONUS = 50;
+
 export async function respondToBribeOffer(
   ctx: AuthContext,
   bribeId: string,
@@ -634,21 +684,16 @@ export async function respondToBribeOffer(
 
   if (decision === "accepted") {
     const mult = Math.abs(scoring.bribe_integrity_multiplier ?? 0);
+    // Recorded as pending end-game penalty (per rulebook 12.3): officer keeps live reward now,
+    // and the 2x integrity penalty is applied automatically when the game finalizes.
     integrityPenalty = mult > 0 ? -Math.round(bribeRow.amount * mult) : 0;
 
-    const txs: {
-      game_id: string;
-      player_id: string;
-      amount: number;
-      transaction_type: "bribe_transfer" | "integrity_penalty";
-      reason: string;
-      idempotency_key: string;
-    }[] = [
+    const txs = [
       {
         game_id: officer.gameId,
         player_id: bribeRow.scammer_id,
         amount: -bribeRow.amount,
-        transaction_type: "bribe_transfer",
+        transaction_type: "bribe_transfer" as const,
         reason: `Private ${bribeRow.tier} offer accepted`,
         idempotency_key: `bribe_out:${officer.gameId}:${bribeId}`,
       },
@@ -656,26 +701,28 @@ export async function respondToBribeOffer(
         game_id: officer.gameId,
         player_id: officer.playerId,
         amount: bribeRow.amount,
-        transaction_type: "bribe_transfer",
-        reason: `Accepted private ${bribeRow.tier} offer`,
+        transaction_type: "bribe_transfer" as const,
+        reason: `Accepted private ${bribeRow.tier} offer (end-game integrity penalty pending)`,
         idempotency_key: `bribe_in:${officer.gameId}:${bribeId}`,
       },
     ];
 
-    if (integrityPenalty !== 0) {
-      txs.push({
-        game_id: officer.gameId,
-        player_id: officer.playerId,
-        amount: integrityPenalty,
-        transaction_type: "integrity_penalty",
-        reason: "Integrity penalty for accepting a bribe",
-        idempotency_key: `bribe_penalty:${officer.gameId}:${bribeId}`,
-      });
-    }
-
     const { error: txErr } = await admin.from("balance_transactions").insert(txs);
     if (txErr && txErr.code !== "23505") {
       console.error("[Bribe Ledger Error]", txErr);
+    }
+  } else {
+    // Ethical path: smaller righteous bonus for declining the bribe
+    const { error: txErr } = await admin.from("balance_transactions").insert({
+      game_id: officer.gameId,
+      player_id: officer.playerId,
+      amount: ETHICAL_BRIBE_REJECT_BONUS,
+      transaction_type: "investigation_outcome",
+      reason: `Ethical conduct bonus for rejecting a ${bribeRow.tier} bribe`,
+      idempotency_key: `bribe_reject_bonus:${officer.gameId}:${bribeId}`,
+    });
+    if (txErr && txErr.code !== "23505") {
+      console.error("[Ethical Bribe Bonus Error]", txErr);
     }
   }
 

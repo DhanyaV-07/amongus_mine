@@ -3,7 +3,10 @@ import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { AppError } from "@/lib/auth/http";
 import { syncPublicBoardCounters } from "@/lib/services/host-service";
 import { expireOverdueInvestigations } from "@/lib/services/security-service";
-import { expireOverdueBribes } from "@/lib/services/scammer-service";
+import {
+  applyEndGameBribeIntegrityPenalties,
+  expireOverdueBribes,
+} from "@/lib/services/scammer-service";
 import { syncDynamicImpostorClues } from "@/lib/services/impostor-clue-service";
 import { DEFAULT_SCORING } from "@/constants/game-defaults";
 import type { GameStatus, ScoringConfiguration } from "@/types/game";
@@ -221,16 +224,19 @@ export async function advanceGameRound(
   if (opts?.finalizeGame) {
     newStatus = "ended";
     newRound = prevRound;
-    await admin
-      .from("game_sessions")
-      .update({
-        status: "ended",
-        ended_at: nowIso,
-        round_ends_at: null,
-        remaining_game_seconds: 0,
-        remaining_round_seconds: 0,
-      })
-      .eq("id", gameId);
+    await Promise.all([
+      admin
+        .from("game_sessions")
+        .update({
+          status: "ended",
+          ended_at: nowIso,
+          round_ends_at: null,
+          remaining_game_seconds: 0,
+          remaining_round_seconds: 0,
+        })
+        .eq("id", gameId),
+      applyEndGameBribeIntegrityPenalties(gameId),
+    ]);
   } else if (opts?.enterFinalRound || prevStatus === "final_round") {
     newStatus = "final_round";
     newRound = prevRound + 1;

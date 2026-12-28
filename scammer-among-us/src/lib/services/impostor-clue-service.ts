@@ -64,7 +64,9 @@ export async function syncDynamicImpostorClues(
   const primaryScammer = pickDeterministic(scammers, 1, seed)[0];
   const scammerAnonId = getAnonId(primaryScammer);
 
+  let upsertedRefCode = "CLUE-R3";
   if (roundNumber === 1) {
+    upsertedRefCode = "CLUE-R1";
     const decoys = pickDeterministic(others, 3, `${seed}:r1`);
     const pool = pickDeterministic([primaryScammer, ...decoys], 4, `${seed}:r1-order`).map(
       getAnonId
@@ -74,7 +76,7 @@ export async function syncDynamicImpostorClues(
       {
         game_id: gameId,
         evidence_type: "account_activity",
-        ref_code: "CLUE-R1",
+        ref_code: upsertedRefCode,
         title: "Forensic Sweep R1 — Narrowed Suspect Pool",
         access_scope: "game_wide",
         content: {
@@ -87,10 +89,8 @@ export async function syncDynamicImpostorClues(
       },
       { onConflict: "game_id,ref_code" }
     );
-    return;
-  }
-
-  if (roundNumber === 2) {
+  } else if (roundNumber === 2) {
+    upsertedRefCode = "CLUE-R2";
     const decoy = pickDeterministic(others, 1, `${seed}:r2`);
     const pair = pickDeterministic([primaryScammer, ...decoy], 2, `${seed}:r2-order`).map(
       getAnonId
@@ -100,7 +100,7 @@ export async function syncDynamicImpostorClues(
       {
         game_id: gameId,
         evidence_type: "account_activity",
-        ref_code: "CLUE-R2",
+        ref_code: upsertedRefCode,
         title: "Forensic Sweep R2 — Flagged Relay Activity",
         access_scope: "game_wide",
         content: {
@@ -113,25 +113,51 @@ export async function syncDynamicImpostorClues(
       },
       { onConflict: "game_id,ref_code" }
     );
-    return;
+  } else {
+    // Round 3 or later / final round: strong forensic trace naming the active impostor
+    await admin.from("evidence_records").upsert(
+      {
+        game_id: gameId,
+        evidence_type: "account_activity",
+        ref_code: upsertedRefCode,
+        title: "Forensic Sweep R3 — Verified Anomaly Trace",
+        access_scope: "game_wide",
+        content: {
+          round: roundNumber,
+          status: "trace_confirmed",
+          flagged_player_id: scammerAnonId,
+          summary: `Deep packet trace linked covert relay activity directly to terminal ${scammerAnonId}.`,
+          note: "Use this evidence reference (CLUE-R3) if filing a report or issuing a Security verdict.",
+        },
+      },
+      { onConflict: "game_id,ref_code" }
+    );
   }
 
-  // Round 3 or later / final round: strong forensic trace naming the active impostor
-  await admin.from("evidence_records").upsert(
-    {
-      game_id: gameId,
-      evidence_type: "account_activity",
-      ref_code: "CLUE-R3",
-      title: "Forensic Sweep R3 — Verified Anomaly Trace",
-      access_scope: "game_wide",
-      content: {
-        round: roundNumber,
-        status: "trace_confirmed",
-        flagged_player_id: scammerAnonId,
-        summary: `Deep packet trace linked covert relay activity directly to terminal ${scammerAnonId}.`,
-        note: "Use this evidence reference (CLUE-R3) if filing a report or issuing a Security verdict.",
-      },
-    },
-    { onConflict: "game_id,ref_code" }
-  );
+  // Also link the dynamic clue directly into this round's tasks via task_evidence
+  // so players inspecting Verify on any round mission definitely see it.
+  const [{ data: clueRow }, { data: roundTasks }] = await Promise.all([
+    admin
+      .from("evidence_records")
+      .select("id")
+      .eq("game_id", gameId)
+      .eq("ref_code", upsertedRefCode)
+      .maybeSingle(),
+    admin
+      .from("tasks")
+      .select("id")
+      .eq("game_id", gameId)
+      .eq("round_number", roundNumber)
+      .eq("status", "active"),
+  ]);
+
+  if (clueRow?.id && (roundTasks ?? []).length > 0) {
+    await admin.from("task_evidence").upsert(
+      (roundTasks ?? []).map((t) => ({
+        task_id: t.id,
+        evidence_id: clueRow.id,
+      })),
+      { onConflict: "task_id,evidence_id", ignoreDuplicates: true }
+    );
+  }
 }
