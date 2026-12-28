@@ -1,24 +1,29 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" fill="none">
-  <defs>
-    <linearGradient id="shieldGrad" x1="12" y1="8" x2="52" y2="56" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#22d3ee" />
-      <stop offset="100%" stop-color="#a855f7" />
-    </linearGradient>
-    <radialGradient id="bgGlow" cx="50%" cy="35%" r="60%">
-      <stop offset="0%" stop-color="#141f3f" />
-      <stop offset="100%" stop-color="#050814" />
-    </radialGradient>
-  </defs>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <!-- Dark space tile -->
+  <rect width="64" height="64" rx="16" fill="#0a1024"/>
+  <rect x="2" y="2" width="60" height="60" rx="14" stroke="#22d3ee" stroke-width="3" stroke-opacity="0.65"/>
 
-  <rect x="2" y="2" width="60" height="60" rx="14" fill="url(#bgGlow)" stroke="#1f2d52" stroke-width="2" />
+  <!-- Subtle stars -->
+  <circle cx="13" cy="14" r="2" fill="#22d3ee" opacity="0.8"/>
+  <circle cx="52" cy="18" r="1.5" fill="#facc15" opacity="0.85"/>
+  <circle cx="51" cy="50" r="1.8" fill="#a855f7" opacity="0.8"/>
+
+  <!-- Crewmate backpack -->
+  <rect x="11" y="26" width="12" height="22" rx="5" fill="#b91c1c" stroke="#020617" stroke-width="3.2"/>
+
+  <!-- Crewmate body -->
   <path
-    d="M32 10L50 17.5V31.2C50 42.3 42.3 50.8 32 54.5C21.7 50.8 14 42.3 14 31.2V17.5L32 10Z"
-    fill="#0a1024"
-    stroke="url(#shieldGrad)"
+    d="M21 25C21 16.2 27.2 11 35 11C42.8 11 49 16.2 49 25V49C49 52.3 46.3 55 43 55H40C38.3 55 37 53.7 37 52V47H33V52C33 53.7 31.7 55 30 55H27C23.7 55 21 52.3 21 49V25Z"
+    fill="#ef4444"
+    stroke="#020617"
     stroke-width="3.2"
     stroke-linejoin="round"
   />
-  <circle cx="32" cy="31" r="9.5" stroke="#22d3ee" stroke-width="2.5" stroke-opacity="0.85" />
-  <circle cx="32" cy="31" r="3.2" fill="#22d3ee" />
-  <path d="M32 18.5V21.5M32 40.5V43.5M19.5 31H22.5M41.5 31H44.5" stroke="#a855f7" stroke-width="2.2" stroke-linecap="round" />
+
+  <!-- Glossy cyan visor -->
+  <rect x="30" y="20" width="22" height="13" rx="6.5" fill="#7dd3fc" stroke="#020617" stroke-width="3.2"/>
+  <rect x="35" y="22.5" width="9" height="3" rx="1.5" fill="#e0f2fe"/>
+
+  <!-- Subtle gold alert crown/spark -->
+  <path d="M25 12L28 4.5L35 9L42 4.5L45 12Z" fill="#facc15" stroke="#020617" stroke-width="2.4" stroke-linejoin="round"/>
 </svg>

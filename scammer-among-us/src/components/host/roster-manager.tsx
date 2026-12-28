@@ -483,7 +483,7 @@ export function RosterManager({ initialGames, initialDetail }: RosterManagerProp
                   value={bulkInput}
                   onChange={(e) => setBulkInput(e.target.value)}
                   disabled={!isLobby || busyAction === "import"}
-                  placeholder={"25011102001, Alice\n25011102002, Bob\n25011102003, Carol, CustomPass1"}
+                  placeholder={"12345678, Alice\n12345679, Bob\n12345680, Carol, CustomPass1"}
                   className="w-full rounded-xl border border-border-subtle bg-hull px-4 py-3 font-mono text-xs leading-relaxed text-ink-primary placeholder:text-ink-muted focus:border-cyan-accent focus:outline-none disabled:opacity-60"
                 />
                 <div className="flex flex-wrap items-center gap-3">

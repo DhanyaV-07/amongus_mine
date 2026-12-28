@@ -25,9 +25,12 @@ async function SecurityDashboardContent() {
             <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-purple-accent">
               Private Clearance · Security Officer
             </p>
-            <h1 className="text-xl font-bold text-ink-primary">Security Investigation Console</h1>
+            <h1 className="text-xl font-bold text-ink-primary">
+              Security Investigation Console
+            </h1>
             <p className="font-mono text-xs text-ink-muted">
-              Public ID: <span className="text-cyan-accent">{ctx.profile.anonymousPlayerId}</span> ·{" "}
+              {ctx.profile.displayName} · Public ID:{" "}
+              <span className="text-cyan-accent">{ctx.profile.anonymousPlayerId}</span> ·{" "}
               {player.gameName}
             </p>
           </div>

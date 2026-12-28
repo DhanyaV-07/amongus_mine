@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import type { PublicBoardPayload } from "@/lib/services/public-board-service";
 import type { GameStatus } from "@/types/game";
+import { CrewmateAvatar } from "@/components/shared/crewmate-avatar";
 import { cn } from "@/lib/utils/cn";
 
 const STATUS_BADGE: Record<GameStatus, string> = {
@@ -212,29 +213,79 @@ export function PublicBoardClient({ initialData }: { initialData: PublicBoardPay
             No participants enrolled in this session yet.
           </p>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[420px] text-left text-sm">
-              <thead className="border-b border-border-subtle font-mono text-[11px] uppercase text-ink-muted">
-                <tr>
-                  <th className="py-2 pr-4">Rank</th>
-                  <th className="py-2 pr-4">Public Alias</th>
-                  <th className="py-2 text-right">Credits</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border-subtle/50 font-mono">
-                {data.leaderboard.map((row, idx) => (
-                  <tr key={row.anonymous_player_id} className="hover:bg-panel-elevated/35">
-                    <td className="py-2.5 pr-4 text-ink-muted">#{idx + 1}</td>
-                    <td className="py-2.5 pr-4 font-semibold text-cyan-accent">
+          <div className="space-y-6">
+            {/* Cartoon Top-3 Podium */}
+            {data.leaderboard.length >= 3 && (
+              <div className="grid grid-cols-3 items-end gap-3 pt-4">
+                {[
+                  { row: data.leaderboard[1], rank: 2, ring: "border-slate-300/60 bg-slate-300/10", badge: "text-slate-200", height: "py-4" },
+                  { row: data.leaderboard[0], rank: 1, ring: "border-amber-warn/70 bg-amber-warn/15", badge: "text-amber-warn", height: "py-6" },
+                  { row: data.leaderboard[2], rank: 3, ring: "border-orange-400/60 bg-orange-400/10", badge: "text-orange-300", height: "py-3" },
+                ].map(({ row, rank, ring, badge, height }) => (
+                  <div
+                    key={row.anonymous_player_id}
+                    className={cn(
+                      "animate-pop-in flex flex-col items-center rounded-2xl border-2 px-2 text-center shadow-[0_5px_0_#020617]",
+                      ring,
+                      height
+                    )}
+                  >
+                    <CrewmateAvatar
+                      seed={row.anonymous_player_id}
+                      size={rank === 1 ? 60 : 46}
+                      isLeader={rank === 1}
+                      className={rank === 1 ? "animate-float-bob" : "animate-float-bob-slow"}
+                    />
+                    <span className={cn("mt-1 font-mono text-xs font-extrabold", badge)}>
+                      #{rank}
+                    </span>
+                    <span className="truncate font-mono text-xs font-bold text-ink-primary sm:text-sm">
                       {row.anonymous_player_id}
-                    </td>
-                    <td className="py-2.5 text-right font-bold text-green-verified">
-                      {row.current_balance.toLocaleString()}
-                    </td>
-                  </tr>
+                    </span>
+                    <span className="font-mono text-xs font-extrabold text-green-verified sm:text-sm">
+                      {row.current_balance.toLocaleString()} cr
+                    </span>
+                  </div>
                 ))}
-              </tbody>
-            </table>
+              </div>
+            )}
+
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[420px] text-left text-sm">
+                <thead className="border-b border-border-subtle font-mono text-[11px] uppercase text-ink-muted">
+                  <tr>
+                    <th className="py-2 pr-4">Rank</th>
+                    <th className="py-2 pr-4">Crewmate</th>
+                    <th className="py-2 text-right">Credits</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-border-subtle/50 font-mono">
+                  {data.leaderboard.map((row, idx) => (
+                    <tr
+                      key={row.anonymous_player_id}
+                      className="transition-colors hover:bg-panel-elevated/45"
+                    >
+                      <td className="py-2.5 pr-4 font-bold text-ink-muted">#{idx + 1}</td>
+                      <td className="py-2.5 pr-4">
+                        <div className="flex items-center gap-2.5">
+                          <CrewmateAvatar
+                            seed={row.anonymous_player_id}
+                            size={30}
+                            isLeader={idx === 0}
+                          />
+                          <span className="font-semibold text-cyan-accent">
+                            {row.anonymous_player_id}
+                          </span>
+                        </div>
+                      </td>
+                      <td className="py-2.5 text-right font-bold text-green-verified">
+                        {row.current_balance.toLocaleString()}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </div>
         )}
       </section>
