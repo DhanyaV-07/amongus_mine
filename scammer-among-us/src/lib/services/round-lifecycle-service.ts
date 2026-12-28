@@ -132,7 +132,7 @@ export async function advanceGameRound(
       admin
         .from("game_sessions")
         .select(
-          "id, status, current_round, total_duration_seconds, started_at, master_ends_at, round_ends_at, final_round_ends_at"
+          "id, status, current_round, started_at, master_ends_at, round_ends_at, final_round_ends_at"
         )
         .eq("id", gameId)
         .maybeSingle(),
