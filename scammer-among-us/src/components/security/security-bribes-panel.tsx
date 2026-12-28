@@ -72,8 +72,8 @@ export function SecurityBribesPanel({ onResponded }: { onResponded: () => Promis
       }
       setNotice(
         json.result.decision === "accepted"
-          ? `Accepted +${json.result.amount} cr (Integrity Penalty: ${json.result.integrityPenalty} cr).`
-          : "Offer rejected cleanly."
+          ? `Accepted +${json.result.amount} cr now (end-game integrity penalty of ${json.result.integrityPenalty} cr applies at debrief).`
+          : "Offer rejected cleanly (+50 cr ethical conduct bonus)."
       );
       await Promise.all([loadBribes(), onResponded()]);
     } catch {

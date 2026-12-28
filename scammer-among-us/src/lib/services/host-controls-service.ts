@@ -3,6 +3,7 @@ import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { AppError } from "@/lib/auth/http";
 import { syncPublicBoardCounters } from "@/lib/services/host-service";
 import { syncDynamicImpostorClues } from "@/lib/services/impostor-clue-service";
+import { applyEndGameBribeIntegrityPenalties } from "@/lib/services/scammer-service";
 import { getGameReadiness, getGameSettingsDetail } from "@/lib/services/host-settings-service";
 import type { EndGameEarlyInput } from "@/lib/validations/host-phase3";
 import type { GameStatus } from "@/types/game";
@@ -596,6 +597,8 @@ export async function endGameEarlySession(
       .select("id");
     expiredReports = (expiredRepRows ?? []).length;
   }
+
+  await applyEndGameBribeIntegrityPenalties(gameId);
 
   await Promise.all([
     syncPublicBoardCounters(gameId),
